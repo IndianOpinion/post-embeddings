@@ -23,6 +23,7 @@ final class Screen
     public const SLUG = 'post-embeddings';
     public const ACTION = 'post_embeddings_action';
     public const OPS = ['save', 'drain', 'rebuild', 'resume'];
+    public const LIBRARY_MISSING = 'Post embeddings: the packed-vectors library is not loaded. Embeddings are still computed, but the sidecar cannot be built, related posts show their fallback and search uses keywords. Use the release zip, which bundles the library, or make sure the site loads the Composer autoloader that installed indianopinion/packed-vectors.';
 
     public function __construct(
         private readonly Settings $settings,
@@ -79,7 +80,12 @@ final class Screen
                 if ($p === null) {
                     return 'rebuild_idle';
                 }
-                $report = $this->sidecar->rebuild((string) $this->providers->modelKey(), $p->dimensions());
+                try {
+                    $report = $this->sidecar->rebuild((string) $this->providers->modelKey(), $p->dimensions());
+                } catch (\Throwable $e) {
+                    Plugin::instance()?->logger->error('rebuild_error', ['class' => get_class($e)]);
+                    $report = null;
+                }
 
                 return $report === null ? 'rebuild_failed' : 'rebuilt';
             default:
@@ -261,6 +267,9 @@ final class Screen
         $h = '';
         if ($this->state->paused() === 'paused_auth') {
             $h .= '<div class="notice notice-error"><p>' . esc_html('Post embeddings is paused: the provider refused the credentials (HTTP 401 or 403). Fix the API key and save the settings, or run `wp post-embeddings resume`.') . '</p></div>';
+        }
+        if (!Sidecar::libraryLoaded()) {
+            $h .= '<div class="notice notice-error"><p>' . esc_html(self::LIBRARY_MISSING) . '</p></div>';
         }
         if (!$this->store->ready()) {
             $h .= '<div class="notice notice-error"><p>' . esc_html('Post embeddings: the index table is missing. Related posts show their fallback until it is repaired. Deactivate and activate the plugin to create it.') . '</p></div>';

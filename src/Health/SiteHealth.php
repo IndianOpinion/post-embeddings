@@ -52,6 +52,9 @@ final class SiteHealth
         if ($key === null || !$this->sidecar->enabled()) {
             return self::result('sidecar_age', 'good', 'The related-posts sidecar is not in use.', '');
         }
+        if (!Sidecar::libraryLoaded()) {
+            return self::result('sidecar_age', 'critical', 'The packed-vectors library is not loaded.', 'Embeddings are still computed, but the sidecar cannot be built, related posts show their fallback and search uses keywords. Use the release zip, which bundles the library, or make sure the site loads the Composer autoloader that installed indianopinion/packed-vectors.');
+        }
         $info = $this->sidecar->info($key);
         $limit = 3 * max(60, $this->settings->int('sidecar_max_age'));
         if ($info === null) {
