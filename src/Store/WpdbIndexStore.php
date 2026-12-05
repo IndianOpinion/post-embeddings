@@ -15,7 +15,12 @@ namespace IndianOpinion\PostEmbeddings\Store;
  */
 final class WpdbIndexStore implements IndexStore
 {
-    private const COLUMNS = 'post_id, model_key, status, dim, vector, text_hash, tokens, attempts, error_code, next_attempt_at, embedded_at, updated_at';
+    /**
+     * Every column, backtick-quoted: `vector` is a reserved word from
+     * MariaDB 11.7 and is a syntax error there without the quotes.
+     */
+    private const COLUMNS = '`post_id`, `model_key`, `status`, `dim`, `vector`, `text_hash`, `tokens`, `attempts`, `error_code`, '
+        . '`next_attempt_at`, `embedded_at`, `updated_at`';
 
     private ?bool $ready = null;
 
