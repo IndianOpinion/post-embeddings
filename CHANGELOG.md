@@ -4,6 +4,10 @@ All notable changes are documented here. The format follows [Keep a Changelog](h
 
 ## [Unreleased]
 
+### Fixed
+
+- The index table is now created and used on MariaDB 11.7 and later, where `vector` is a reserved word: every column name in the table statement and the store's queries is backtick-quoted. Existing tables need no change (#7).
+
 ## [0.1.0] - 2026-11-19
 
 ### Added
