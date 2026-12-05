@@ -4,6 +4,10 @@ All notable changes are documented here. The format follows [Keep a Changelog](h
 
 ## [Unreleased]
 
+### Fixed
+
+- When the packed-vectors library is not loaded (for example a Composer install where the site does not load it), the Rebuild sidecar button, the status screen and the Site Health sidecar test no longer stop with a fatal error. Rebuilds return `library_missing`, the admin sees an error notice, and Site Health names the missing library.
+
 ## [0.1.0] - 2026-11-19
 
 ### Added

@@ -46,6 +46,15 @@ final class Sidecar implements VectorScan
     ) {
     }
 
+    /**
+     * Whether the packed-vectors library is loaded. Without it the file can
+     * be neither built nor read; embeddings are still computed.
+     */
+    public static function libraryLoaded(): bool
+    {
+        return class_exists(Builder::class) && class_exists(Scanner::class);
+    }
+
     public function enabled(): bool
     {
         return (bool) apply_filters('post_embeddings_use_sidecar', true);
@@ -82,6 +91,12 @@ final class Sidecar implements VectorScan
     public function rebuild(string $modelKey, int $dim, ?int $maxAge = null): ?array
     {
         if (!$this->enabled()) {
+            return null;
+        }
+        if (!self::libraryLoaded()) {
+            $this->state->set('sidecar_error', 'library_missing');
+            $this->logger->error('sidecar_unavailable', ['reason' => 'library_missing']);
+
             return null;
         }
         $problem = $this->directory->protect();
@@ -235,6 +250,9 @@ final class Sidecar implements VectorScan
      */
     public function info(string $modelKey): ?array
     {
+        if (!self::libraryLoaded()) {
+            return null;
+        }
         try {
             $info = (new Scanner($this->path($modelKey)))->info();
         } catch (PackedVectorsError) {
