@@ -61,7 +61,7 @@ final class UninstallTest extends TestCase
         unset($fake->columns[array_search('vector', $fake->columns, true)]);
         $schema = new Schema($fake);
         self::assertSame(['vector'], $schema->install());
-        self::assertStringContainsString('vector longblob NULL', \WpStub::$dbDelta[0]);
+        self::assertStringContainsString('`vector` longblob NULL', \WpStub::$dbDelta[0]);
         self::assertStringContainsString('PRIMARY KEY  (post_id,model_key)', \WpStub::$dbDelta[0]);
         self::assertFalse(get_option(Schema::VERSION_OPTION), 'version not recorded while a column is missing');
         self::assertStringContainsString('missing columns: vector', $this->plugin->screen->noticeHtml());

@@ -8,6 +8,12 @@ namespace IndianOpinion\PostEmbeddings\Store;
  * Creates and upgrades the index table with dbDelta, then verifies every
  * column with SHOW COLUMNS, because dbDelta can skip a column add without
  * an error.
+ *
+ * Column names are backtick-quoted in the CREATE TABLE statement: `vector`
+ * is a reserved word from MariaDB 11.7, so the unquoted name is a syntax
+ * error there. dbDelta strips the backticks when it compares the statement
+ * with an existing table, so quoting changes nothing on servers where the
+ * table already exists.
  */
 final class Schema
 {
@@ -41,18 +47,18 @@ final class Schema
         $collate = $this->db->get_charset_collate();
 
         return "CREATE TABLE {$table} (
-  post_id bigint(20) unsigned NOT NULL,
-  model_key varchar(191) NOT NULL,
-  status varchar(16) NOT NULL DEFAULT 'pending',
-  dim smallint(5) unsigned NOT NULL DEFAULT 0,
-  vector longblob NULL,
-  text_hash char(64) NOT NULL DEFAULT '',
-  tokens int(10) unsigned NULL,
-  attempts tinyint(3) unsigned NOT NULL DEFAULT 0,
-  error_code varchar(64) NULL,
-  next_attempt_at datetime NULL,
-  embedded_at datetime NULL,
-  updated_at datetime NOT NULL,
+  `post_id` bigint(20) unsigned NOT NULL,
+  `model_key` varchar(191) NOT NULL,
+  `status` varchar(16) NOT NULL DEFAULT 'pending',
+  `dim` smallint(5) unsigned NOT NULL DEFAULT 0,
+  `vector` longblob NULL,
+  `text_hash` char(64) NOT NULL DEFAULT '',
+  `tokens` int(10) unsigned NULL,
+  `attempts` tinyint(3) unsigned NOT NULL DEFAULT 0,
+  `error_code` varchar(64) NULL,
+  `next_attempt_at` datetime NULL,
+  `embedded_at` datetime NULL,
+  `updated_at` datetime NOT NULL,
   PRIMARY KEY  (post_id,model_key),
   KEY model_status_post (model_key,status,post_id),
   KEY status_next (status,next_attempt_at)
