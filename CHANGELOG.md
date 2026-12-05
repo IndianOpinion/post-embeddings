@@ -7,6 +7,7 @@ All notable changes are documented here. The format follows [Keep a Changelog](h
 ### Fixed
 
 - The index table is now created and used on MariaDB 11.7 and later, where `vector` is a reserved word: every column name in the table statement and the store's queries is backtick-quoted. Existing tables need no change (#7).
+- README: the Composer install now works while the Packagist listing is pending. It gives commands that add this repository and packed-vectors as `vcs` sources with `"no-api": true`, so no GitHub token is needed, adds the steps that put the plugin in the site's plugins folder rather than `vendor/` (allowing and requiring `composer/installers`, and `installer-paths` when `composer.json` is not in the WordPress root), and says that the site must load the project's `vendor/autoload.php` for the plugin to find packed-vectors.
 
 ## [0.1.0] - 2026-11-19
 

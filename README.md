@@ -36,17 +36,28 @@ Measured in production: at about 8,000 rows of 512-dimension JSON vectors the si
 
 **From a release zip.** Download the release, upload it under Plugins, Add New, and activate. The zip carries `vendor/` with packed-vectors and its licence.
 
-**With Composer** (packed-vectors is not on Packagist yet, so list both repositories):
+**With Composer** (neither this plugin nor packed-vectors is on Packagist yet; the listing is pending, so tell Composer where both live first). The package type is `wordpress-plugin`, and Composer puts such a package in `vendor/`, where WordPress never loads it, unless the project uses [`composer/installers`](https://github.com/composer/installers). This package does not pull that in, so the project has to. Run these where your site's `composer.json` is (run `composer init` first if there is none):
 
-```json
-{
-    "repositories": [
-        {"type": "vcs", "url": "https://github.com/IndianOpinion/packed-vectors"},
-        {"type": "vcs", "url": "https://github.com/IndianOpinion/post-embeddings"}
-    ],
-    "require": {"indianopinion/post-embeddings": "^0.1"}
-}
+```sh
+composer config repositories.packed-vectors '{"type": "vcs", "url": "https://github.com/IndianOpinion/packed-vectors", "no-api": true}'
+composer config repositories.post-embeddings '{"type": "vcs", "url": "https://github.com/IndianOpinion/post-embeddings", "no-api": true}'
+composer config allow-plugins.composer/installers true
+composer require composer/installers
+composer require indianopinion/post-embeddings
 ```
+
+- packed-vectors needs its own entry because Composer reads `repositories` only from the project's `composer.json`, never from a dependency's.
+- `allow-plugins`: `composer/installers` is a Composer plugin, and Composer 2.2 and later refuse to run a plugin that `allow-plugins` does not list. Without that line, `composer require composer/installers` stops with "blocked by your allow-plugins config" when it cannot ask (CI, scripts, `--no-interaction`).
+- Where the plugin lands: `composer/installers` puts it in `wp-content/plugins/post-embeddings/` relative to `composer.json`. That is your site's plugins folder only when `composer.json` sits in the WordPress root (next to `wp-config.php`). If it sits elsewhere, say where the plugins folder is **before** requiring the plugin, with the path relative to `composer.json`, for example for WordPress in `web/`:
+
+  ```sh
+  composer config --json extra.installer-paths '{"web/wp-content/plugins/{$name}/": ["type:wordpress-plugin"]}'
+  ```
+
+  Bedrock and similar projects already set `installer-paths` and allow the plugin, so there only the two `repositories` lines and the last command are needed.
+- `"no-api": true` makes Composer read the repositories with git over HTTPS instead of the GitHub API. A plain `vcs` entry reads every branch and tag through the API, which allows anonymous callers 60 requests an hour, so it often fails without a GitHub token on shared machines and CI runners. With `no-api`, no token is needed, but the machine running Composer needs `git`.
+
+packed-vectors is a plain Composer library, so it lands in the project's `vendor/` folder, not inside the plugin folder. The plugin looks for it only inside its own folder (`vendor/autoload.php` or `vendor/indianopinion/packed-vectors/`), which this install does not create, so it finds the library only on a site that loads the project's `vendor/autoload.php` before plugins load. Bedrock does. On a plain WordPress site, add it to `wp-config.php` above the line that loads `wp-settings.php`, with the path to your `vendor/` folder, for example `require_once __DIR__ . '/vendor/autoload.php';` when `composer.json` is in the WordPress root, or `require_once __DIR__ . '/../vendor/autoload.php';` for WordPress in `web/`. This is required: the plugin does not check for the library and shows no notice about it, and without it everything that builds or reads the vector sidecar fails with a PHP "class not found" error. Then activate the plugin. When the Packagist listing is live, the `repositories` entries can go.
 
 **Without Composer, from a clone.** Put packed-vectors at `wp-content/plugins/post-embeddings/vendor/indianopinion/packed-vectors/` (the plugin then requires its `bootstrap.php`), and activate.
 
