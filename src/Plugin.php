@@ -112,6 +112,9 @@ final class Plugin
             $store === null && $wpdb instanceof \wpdb ? new WpdbCounterBackend($wpdb) : null
         );
         $this->meter = new SpendGate();
+        // Production takes the drain lock with atomic statements; tests that
+        // inject their own store keep it in the in-memory options.
+        $lockDb = $store === null && $wpdb instanceof \wpdb ? $wpdb : null;
         $this->directory = new Directory();
         $this->sidecar = new Sidecar($this->directory, $this->store, $this->eligibility, $this->state, $this->clock, $this->logger);
         $this->embedder = new Embedder(
@@ -146,7 +149,7 @@ final class Plugin
             $this->state,
             $this->clock,
             $this->logger,
-            new DrainLock($this->clock)
+            new DrainLock($this->clock, $lockDb)
         );
         $this->backfill = new Backfill(
             $this->store,
@@ -161,7 +164,7 @@ final class Plugin
             $this->settings,
             $this->state,
             $this->clock,
-            new DrainLock($this->clock)
+            new DrainLock($this->clock, $lockDb)
         );
         $this->ranker = new HitRanker($this->eligibility, $this->store);
         $this->related = new Related(
