@@ -195,22 +195,30 @@ final class Settings
             'max_batch' => [1, 256],
         ];
         foreach ($ints as $key => [$min, $max]) {
-            if (array_key_exists($key, $input) && is_numeric($input[$key])) {
+            if (array_key_exists($key, $input) && !is_scalar($input[$key]) && $input[$key] !== null) {
+                $errors[] = sprintf('%s must be a single number; unchanged.', $key);
+            } elseif (array_key_exists($key, $input) && is_numeric($input[$key])) {
                 $out[$key] = max($min, min($max, (int) $input[$key]));
             }
         }
         $floats = ['min_score' => [-1.0, 1.0], 'search_min_score' => [-1.0, 1.0], 'duplicate_score' => [0.0, 1.01]];
         foreach ($floats as $key => [$min, $max]) {
-            if (array_key_exists($key, $input) && is_numeric($input[$key])) {
+            if (array_key_exists($key, $input) && !is_scalar($input[$key]) && $input[$key] !== null) {
+                $errors[] = sprintf('%s must be a single number; unchanged.', $key);
+            } elseif (array_key_exists($key, $input) && is_numeric($input[$key])) {
                 $out[$key] = max($min, min($max, (float) $input[$key]));
             }
         }
         if (array_key_exists('post_types', $input)) {
-            $given = is_array($input['post_types']) ? $input['post_types'] : explode(',', (string) $input['post_types']);
+            $raw = $input['post_types'];
+            $given = is_array($raw) ? $raw : (is_scalar($raw) ? explode(',', (string) $raw) : []);
             $public = get_post_types(['public' => true]);
             $types = [];
             foreach ($given as $type) {
-                $type = trim((string) $type);
+                if (!is_string($type)) {
+                    continue;
+                }
+                $type = trim($type);
                 if ($type !== '' && in_array($type, $public, true)) {
                     $types[] = $type;
                 }
@@ -221,8 +229,10 @@ final class Settings
                 $out['post_types'] = array_values(array_unique($types));
             }
         }
-        if (array_key_exists('base_url', $input)) {
-            $url = trim((string) $input['base_url']);
+        if (array_key_exists('base_url', $input) && !is_string($input['base_url'])) {
+            $errors[] = 'The base URL must be a single text value; unchanged.';
+        } elseif (array_key_exists('base_url', $input)) {
+            $url = trim($input['base_url']);
             if ($url === '') {
                 $out['base_url'] = '';
             } else {
@@ -234,8 +244,10 @@ final class Settings
                 }
             }
         }
-        if (array_key_exists('model', $input)) {
-            $model = trim((string) $input['model']);
+        if (array_key_exists('model', $input) && !is_string($input['model'])) {
+            $errors[] = 'The model name must be a single text value; unchanged.';
+        } elseif (array_key_exists('model', $input)) {
+            $model = trim($input['model']);
             if ($model === '' || preg_match('/^[\x21-\x7e]{1,128}$/', $model) === 1) {
                 $out['model'] = $model;
             } else {
@@ -243,8 +255,10 @@ final class Settings
             }
         }
         $newKey = false;
-        if (array_key_exists('api_key', $input)) {
-            $key = trim((string) $input['api_key']);
+        if (array_key_exists('api_key', $input) && !is_string($input['api_key'])) {
+            $errors[] = 'The API key must be a single text value; the stored key is unchanged.';
+        } elseif (array_key_exists('api_key', $input)) {
+            $key = trim($input['api_key']);
             if ($key !== '') {
                 $out['api_key'] = $key;
                 $newKey = true;
