@@ -90,7 +90,7 @@ Settings live in Tools, Post embeddings. Every default passes through `post_embe
 | `enabled` | on | Kill switch. Off means no provider call of any kind; related posts keep serving from stored vectors. `POST_EMBEDDINGS_DISABLED` set to `true` wins. |
 | `search_enabled` | on | Turns off only search query embeddings (search then shows keyword results). |
 | `post_types` | `post` | Post types to embed. Adding one embeds nothing until you run a backfill. |
-| `base_url`, `model`, `dimensions`, `api_key` | empty | The HTTP adapter. `base_url` must be https to a public host; plain http is allowed for `localhost` and `127.0.0.1` only. Remote calls go through the WordPress safe-URL check (ports 80, 443 and 8080 unless `http_allowed_safe_ports` widens them). Changing the host clears a stored key. |
+| `base_url`, `model`, `dimensions`, `api_key` | empty | The HTTP adapter. `base_url` must be https to a public host; plain http is allowed for `localhost` and `127.0.0.1` only. Remote calls go through the WordPress safe-URL check (ports 80, 443 and 8080 unless `http_allowed_safe_ports` widens them). Changing the host clears a stored key. A key saved here is stored in its own option, `post_embeddings_api_key`, which is not autoloaded, so it is not loaded on every request. |
 | `max_input_chars` | 8000 | Text is cut at a whitespace boundary to this many characters. |
 | `max_batch` | 64 | Inputs per provider call. |
 | `send_dimensions` | off | Send `"dimensions"` in the request, for models that take it. |

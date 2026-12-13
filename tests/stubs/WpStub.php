@@ -10,6 +10,8 @@ final class WpStub
 {
     /** @var array<string, mixed> */
     public static array $options = [];
+    /** @var array<string, mixed> The autoload argument of the last write of each option. */
+    public static array $autoload = [];
     /** @var array<string, mixed> */
     public static array $transients = [];
     /** @var array<string, mixed> */
@@ -69,6 +71,7 @@ final class WpStub
     public static function reset(): void
     {
         self::$options = [];
+        self::$autoload = [];
         self::$transients = [];
         self::$cache = [];
         self::$extCache = false;

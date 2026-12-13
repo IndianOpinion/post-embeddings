@@ -79,6 +79,7 @@ function get_option(string $name, mixed $default = false): mixed
 function update_option(string $name, mixed $value, mixed $autoload = null): bool
 {
     WpStub::$options[$name] = $value;
+    WpStub::$autoload[$name] = $autoload;
 
     return true;
 }
@@ -89,6 +90,7 @@ function add_option(string $name, mixed $value = '', string $deprecated = '', mi
         return false;
     }
     WpStub::$options[$name] = $value;
+    WpStub::$autoload[$name] = $autoload;
 
     return true;
 }

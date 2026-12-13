@@ -12,6 +12,7 @@ use IndianOpinion\PostEmbeddings\Provider\HttpEmbeddingProvider;
 use IndianOpinion\PostEmbeddings\Provider\RejectedInputError;
 use IndianOpinion\PostEmbeddings\Provider\TransientProviderError;
 use IndianOpinion\PostEmbeddings\Query\Search;
+use IndianOpinion\PostEmbeddings\Settings;
 use IndianOpinion\PostEmbeddings\Sidecar\Directory;
 use IndianOpinion\PostEmbeddings\Store\IndexRow;
 use IndianOpinion\PostEmbeddings\Tests\Support\TestCase;
@@ -244,5 +245,34 @@ final class HardeningTest extends TestCase
         $r = (new SpendGate())->reserve('index', 'test', 'm', 10);
         self::assertFalse($r->allowed);
         self::assertSame('spend_meter_api', $r->reason);
+    }
+
+    public function testTheApiKeyIsKeptOutOfTheAutoloadedSettingsRow(): void
+    {
+        $this->plugin->settings->save(['base_url' => 'https://api.example.test/v1', 'api_key' => 'sk-canary-1'], $this->plugin->state);
+        $row = get_option(Settings::OPTION);
+        self::assertIsArray($row);
+        self::assertArrayNotHasKey('api_key', $row);
+        self::assertStringNotContainsString('sk-canary-1', serialize($row));
+        self::assertTrue(\WpStub::$autoload[Settings::OPTION]);
+        self::assertSame('sk-canary-1', get_option(Settings::KEY_OPTION));
+        self::assertFalse(\WpStub::$autoload[Settings::KEY_OPTION], 'the key row is not autoloaded');
+        self::assertSame('sk-canary-1', $this->plugin->settings->apiKey());
+
+        $this->plugin->settings->save(['model' => 'other-model'], $this->plugin->state);
+        self::assertSame('sk-canary-1', $this->plugin->settings->apiKey(), 'an empty key field keeps the stored key');
+    }
+
+    public function testAKeyStoredInTheSettingsRowBy010MovesToItsOwnRow(): void
+    {
+        update_option(Settings::OPTION, ['base_url' => 'https://api.example.test/v1', 'api_key' => 'sk-legacy', 'model' => 'm'], true);
+        $this->plugin->settings->refresh();
+        self::assertSame('sk-legacy', $this->plugin->settings->apiKey());
+        $row = get_option(Settings::OPTION);
+        self::assertIsArray($row);
+        self::assertArrayNotHasKey('api_key', $row);
+        self::assertSame('m', $row['model']);
+        self::assertSame('sk-legacy', get_option(Settings::KEY_OPTION));
+        self::assertFalse(\WpStub::$autoload[Settings::KEY_OPTION]);
     }
 }
