@@ -20,6 +20,7 @@ final class Uninstaller
 {
     public const OPTIONS = [
         Settings::OPTION,
+        Settings::KEY_OPTION,
         State::OPTION,
         Counters::OPTION,
         Schema::VERSION_OPTION,

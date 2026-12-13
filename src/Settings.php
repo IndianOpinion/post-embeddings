@@ -13,6 +13,12 @@ final class Settings
 {
     public const OPTION = 'post_embeddings_settings';
 
+    /**
+     * The stored API key lives in its own option, never autoloaded, so it is
+     * not in `alloptions` (and its object-cache copy) on every request.
+     */
+    public const KEY_OPTION = 'post_embeddings_api_key';
+
     /** Settings that, when changed, clear an authentication pause. */
     public const ADAPTER_KEYS = ['base_url', 'model', 'dimensions', 'api_key', 'send_dimensions', 'max_input_chars', 'max_batch'];
 
@@ -69,7 +75,19 @@ final class Settings
     {
         if ($this->cache === null) {
             $stored = get_option(self::OPTION, []);
-            $this->cache = array_merge(self::defaults(), is_array($stored) ? $stored : []);
+            $stored = is_array($stored) ? $stored : [];
+            if (array_key_exists('api_key', $stored)) {
+                // A key in the autoloaded settings row (0.1.0, or written
+                // there directly) moves to its own row once.
+                $legacy = $stored['api_key'];
+                unset($stored['api_key']);
+                if (is_string($legacy) && $legacy !== '') {
+                    update_option(self::KEY_OPTION, $legacy, false);
+                }
+                update_option(self::OPTION, $stored, true);
+            }
+            $key = get_option(self::KEY_OPTION, '');
+            $this->cache = array_merge(self::defaults(), $stored, ['api_key' => is_string($key) ? $key : '']);
         }
 
         return $this->cache;
@@ -275,7 +293,10 @@ final class Settings
         $before = $this->all();
         [$after, $errors] = $this->sanitize($input);
         $stored = array_intersect_key($after, self::defaults());
+        $key = $stored['api_key'] ?? '';
+        unset($stored['api_key']);
         update_option(self::OPTION, $stored, true);
+        update_option(self::KEY_OPTION, is_string($key) ? $key : '', false);
         $this->refresh();
         foreach (self::ADAPTER_KEYS as $key) {
             if (array_key_exists($key, $input)) {
