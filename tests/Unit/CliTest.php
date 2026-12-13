@@ -156,6 +156,30 @@ final class CliTest extends TestCase
         self::assertSame(1, $this->cli('backfill', [], ['cap' => '1', 'yes' => true]));
     }
 
+    public function testUnknownOptionsExtraArgumentsAndMissingTargetsAreRefused(): void
+    {
+        $ids = $this->archive(2);
+        $this->answer = true;
+        self::assertSame(1, $this->cli('backfill', [], ['cap' => '5', 'dryrun' => true]));
+        self::assertStringContainsString('unknown option --dryrun for backfill', $this->said());
+        self::assertSame([], $this->provider->calls, 'a typo never reaches the send');
+        self::assertSame(1, $this->cli('status', ['extra'], ['bogus' => '1']));
+        self::assertSame(1, $this->cli('status', [], ['format' => 'bogus']));
+        self::assertSame(0, $this->cli('status', [], ['format' => 'table']));
+        self::assertSame(1, $this->cli('status', ['extra']));
+        self::assertStringContainsString('too many arguments for status', $this->said());
+        self::assertSame(1, $this->cli('kill', ['on', 'extra-arg']));
+        self::assertNull($this->plugin->settings->killSwitch(), 'refused before it ran');
+        self::assertSame(1, $this->cli('related', ['999999']));
+        self::assertStringContainsString('no post with ID 999999', $this->said());
+        self::assertSame(1, $this->cli('prune', [], ['model' => 'no-such-model', 'yes' => true]));
+        self::assertStringContainsString('no index rows under the model key no-such-model', $this->said());
+        self::assertSame(0, $this->cli('backfill', [], ['cap' => '5', 'dry-run' => true]));
+        self::assertSame([], $this->provider->calls);
+        self::assertSame(0, $this->cli('search', ['three', 'word', 'query'], ['count' => '2']), 'search takes any number of words');
+        self::assertSame(0, $this->cli('related', [(string) $ids[0]]));
+    }
+
     private function counter(string $key): int
     {
         return (int) $this->plugin->counters->usage()[$key];
