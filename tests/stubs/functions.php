@@ -335,7 +335,7 @@ function get_queried_object_id(): int
 function wp_next_scheduled(string $hook): int|false
 {
     foreach (WpStub::$events as $e) {
-        if ($e['hook'] === $hook) {
+        if ($e['hook'] === $hook && $e['blog'] === WpStub::$blog) {
             return $e['time'];
         }
     }
@@ -345,14 +345,14 @@ function wp_next_scheduled(string $hook): int|false
 
 function wp_schedule_single_event(int $time, string $hook, array $args = []): bool
 {
-    WpStub::$events[] = ['hook' => $hook, 'time' => $time, 'recurrence' => null];
+    WpStub::$events[] = ['hook' => $hook, 'time' => $time, 'recurrence' => null, 'blog' => WpStub::$blog];
 
     return true;
 }
 
 function wp_schedule_event(int $time, string $recurrence, string $hook, array $args = []): bool
 {
-    WpStub::$events[] = ['hook' => $hook, 'time' => $time, 'recurrence' => $recurrence];
+    WpStub::$events[] = ['hook' => $hook, 'time' => $time, 'recurrence' => $recurrence, 'blog' => WpStub::$blog];
 
     return true;
 }
@@ -360,7 +360,7 @@ function wp_schedule_event(int $time, string $recurrence, string $hook, array $a
 function wp_clear_scheduled_hook(string $hook): int
 {
     $before = count(WpStub::$events);
-    WpStub::$events = array_values(array_filter(WpStub::$events, static fn (array $e): bool => $e['hook'] !== $hook));
+    WpStub::$events = array_values(array_filter(WpStub::$events, static fn (array $e): bool => $e['hook'] !== $hook || $e['blog'] !== WpStub::$blog));
 
     return $before - count(WpStub::$events);
 }

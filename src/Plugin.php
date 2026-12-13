@@ -330,8 +330,22 @@ final class Plugin
         }
     }
 
-    public static function deactivate(): void
+    /**
+     * Clears the recurring events. Core passes true for a network
+     * deactivation, which runs in the main site's context, while each site
+     * keeps its own cron events, so every site is cleared then.
+     */
+    public static function deactivate(mixed $networkWide = false): void
     {
+        if ($networkWide === true && is_multisite() && function_exists('get_sites')) {
+            foreach (get_sites(['fields' => 'ids', 'number' => 0]) as $id) {
+                switch_to_blog((int) $id);
+                Uninstaller::unschedule();
+                restore_current_blog();
+            }
+
+            return;
+        }
         Uninstaller::unschedule();
     }
 

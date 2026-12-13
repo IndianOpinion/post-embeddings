@@ -99,4 +99,24 @@ final class UninstallTest extends TestCase
         \IndianOpinion\PostEmbeddings\Plugin::deactivate();
         self::assertSame([], \WpStub::$events, 'deactivation unschedules');
     }
+
+    public function testNetworkDeactivationClearsTheEventsOnEverySite(): void
+    {
+        \WpStub::$multisite = true;
+        \WpStub::$sites = [1, 2, 3];
+        foreach (\WpStub::$sites as $id) {
+            switch_to_blog($id);
+            $this->plugin->schedule();
+            restore_current_blog();
+        }
+        self::assertCount(6, \WpStub::$events);
+
+        \IndianOpinion\PostEmbeddings\Plugin::deactivate(false);
+        self::assertCount(4, \WpStub::$events, 'a single-site deactivation clears only the current site');
+        self::assertSame([2, 2, 3, 3], array_column(\WpStub::$events, 'blog'));
+
+        \IndianOpinion\PostEmbeddings\Plugin::deactivate(true);
+        self::assertSame([], \WpStub::$events, 'a network deactivation clears every site');
+        self::assertSame(1, \WpStub::$blog, 'and returns to the main site');
+    }
 }
