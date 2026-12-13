@@ -99,4 +99,18 @@ final class UninstallTest extends TestCase
         \IndianOpinion\PostEmbeddings\Plugin::deactivate();
         self::assertSame([], \WpStub::$events, 'deactivation unschedules');
     }
+
+    public function testAdminInitInstallsTheTableOnlyForAUserWhoCanManageThePlugin(): void
+    {
+        \WpStub::$caps = [];
+        $this->plugin->adminInit();
+        self::assertSame([], \WpStub::$dbDelta, 'a visitor or low role on admin-ajax.php never starts the install');
+        self::assertFalse(get_option(\IndianOpinion\PostEmbeddings\Store\Schema::VERSION_OPTION, false));
+        self::assertFalse(get_option(\IndianOpinion\PostEmbeddings\Store\Schema::MISSING_OPTION, false));
+        self::assertCount(1, \WpStub::$privacy, 'the privacy text is still registered');
+
+        \WpStub::$caps = ['manage_options' => true];
+        $this->plugin->adminInit();
+        self::assertNotSame([], \WpStub::$dbDelta, 'an administrator request installs it');
+    }
 }
