@@ -308,10 +308,16 @@ final class Plugin
         }
     }
 
+    /**
+     * admin_init also fires for admin-ajax.php and admin-post.php requests
+     * from visitors who are not logged in, and for every logged-in role, so
+     * the table install or upgrade runs only for a user who can manage the
+     * plugin. A must-use install gets its table on the first such request.
+     */
     public function adminInit(): void
     {
         global $wpdb;
-        if ($wpdb instanceof \wpdb) {
+        if ($wpdb instanceof \wpdb && current_user_can(self::capability())) {
             (new Schema($wpdb))->maybeUpgrade();
         }
         Privacy::register();

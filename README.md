@@ -61,7 +61,7 @@ packed-vectors is a plain Composer library, so it lands in the project's `vendor
 
 **Without Composer, from a clone.** Put packed-vectors at `wp-content/plugins/post-embeddings/vendor/indianopinion/packed-vectors/` (the plugin then requires its `bootstrap.php`), and activate.
 
-**As a must-use plugin.** Copy the plugin folder to `wp-content/mu-plugins/post-embeddings/` and copy [`examples/mu-plugins/post-embeddings-loader.php`](examples/mu-plugins/post-embeddings-loader.php) to `wp-content/mu-plugins/`. Activation hooks do not run there: the table is created on the first admin request and the cron events on `init`.
+**As a must-use plugin.** Copy the plugin folder to `wp-content/mu-plugins/post-embeddings/` and copy [`examples/mu-plugins/post-embeddings-loader.php`](examples/mu-plugins/post-embeddings-loader.php) to `wp-content/mu-plugins/`. Activation hooks do not run there: the table is created on the first admin request by a user who can manage the plugin (`manage_options` by default, see `post_embeddings_capability`) and the cron events on `init`.
 
 ## Quick start
 
