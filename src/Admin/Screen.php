@@ -23,7 +23,7 @@ final class Screen
     public const SLUG = 'post-embeddings';
     public const ACTION = 'post_embeddings_action';
     public const OPS = ['save', 'drain', 'rebuild', 'resume'];
-    public const LIBRARY_MISSING = 'Post embeddings: the packed-vectors library is not loaded. Embeddings are still computed, but the sidecar cannot be built, related posts show their fallback and search uses keywords. Use the release zip, which bundles the library, or make sure the site loads the Composer autoloader that installed indianopinion/packed-vectors.';
+    public const LIBRARY_MISSING = 'Post embeddings: the packed-vectors library is not loaded. Embeddings are still computed, but the sidecar cannot be built, related posts show their fallback and search uses keywords. Install from a zip that carries the vendor folder inside the plugin (see the README), or make sure the site loads the Composer autoloader that installed indianopinion/packed-vectors.';
 
     public function __construct(
         private readonly Settings $settings,

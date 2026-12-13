@@ -3,9 +3,9 @@
 /**
  * Loads packed-vectors and this plugin's classes, with or without Composer.
  *
- * Order: a Composer autoloader beside the plugin (a release zip ships one
- * with the library under vendor/), else the library's bootstrap file, else
- * whatever autoloader the site already has.
+ * Order: a Composer autoloader beside the plugin (a zip built as the README
+ * says ships one with the library under vendor/), else the library's
+ * bootstrap file, else whatever autoloader the site already has.
  */
 
 declare(strict_types=1);
