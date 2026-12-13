@@ -422,6 +422,11 @@ function wp_remote_retrieve_header(mixed $r, string $name): string
     return '';
 }
 
+function get_current_user_id(): int
+{
+    return WpStub::$user;
+}
+
 function current_user_can(string $cap): bool
 {
     return !empty(WpStub::$caps[$cap]);
