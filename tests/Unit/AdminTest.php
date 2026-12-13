@@ -160,4 +160,17 @@ final class AdminTest extends TestCase
         $this->plugin->settings->refresh();
         self::assertSame(5, $this->plugin->settings->int('daily_query_cap'));
     }
+
+    public function testTheSaveNoticeGoesOnlyToTheAdminWhoSaved(): void
+    {
+        \WpStub::$user = 7;
+        self::assertSame('saved_with_errors', $this->postAction('save', true, ['settings' => ['model' => 'bad model with spaces', 'post_types' => ['post']]]));
+
+        \WpStub::$user = 8;
+        self::assertStringNotContainsString('The model name must be', $this->plugin->screen->renderPage(), 'another admin does not see it');
+
+        \WpStub::$user = 7;
+        self::assertStringContainsString('The model name must be', $this->plugin->screen->renderPage(), 'the admin who saved does');
+        self::assertStringNotContainsString('The model name must be', $this->plugin->screen->renderPage(), 'once');
+    }
 }

@@ -30,6 +30,7 @@ final class WpStub
     public static array $requests = [];
     /** @var array<string, bool> */
     public static array $caps = ['manage_options' => true];
+    public static int $user = 1;
     public static bool $singular = false;
     public static int $queried = 0;
     /** @var array<int, int> */
@@ -77,6 +78,7 @@ final class WpStub
         self::$posts = [];
         self::$nextId = 1;
         self::$events = [];
+        self::$user = 1;
         self::$http = null;
         self::$requests = [];
         self::$caps = ['manage_options' => true];

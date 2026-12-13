@@ -68,7 +68,7 @@ final class Screen
                 }
                 $errors = $this->settings->save($input, $this->state);
                 $this->providers->reset();
-                set_transient('post_embeddings_notice', $errors === [] ? ['Settings saved.'] : $errors, 60);
+                set_transient(self::noticeKey(), $errors === [] ? ['Settings saved.'] : $errors, 60);
 
                 return $errors === [] ? 'saved' : 'saved_with_errors';
             case 'drain':
@@ -114,6 +114,15 @@ final class Screen
         echo $this->renderPage(); // phpcs:ignore -- every value is escaped in renderPage().
     }
 
+    /**
+     * The save result is kept per user, so on a site with several admins
+     * only the one who saved sees it (and consumes it).
+     */
+    public static function noticeKey(): string
+    {
+        return 'post_embeddings_notice_' . get_current_user_id();
+    }
+
     public function renderPage(): string
     {
         $s = $this->status->collect();
@@ -122,9 +131,9 @@ final class Screen
         if (isset($_GET['pe_result']) && is_string($_GET['pe_result'])) {
             $h .= '<div class="notice notice-info"><p>' . esc_html('Result: ' . sanitize_key($_GET['pe_result'])) . '</p></div>';
         }
-        $notice = get_transient('post_embeddings_notice');
+        $notice = get_transient(self::noticeKey());
         if (is_array($notice)) {
-            delete_transient('post_embeddings_notice');
+            delete_transient(self::noticeKey());
             foreach ($notice as $line) {
                 $h .= '<div class="notice notice-info"><p>' . esc_html((string) $line) . '</p></div>';
             }
