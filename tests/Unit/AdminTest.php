@@ -160,4 +160,37 @@ final class AdminTest extends TestCase
         $this->plugin->settings->refresh();
         self::assertSame(5, $this->plugin->settings->int('daily_query_cap'));
     }
+
+    public function testArrayValuesAreRefusedWithAFieldErrorAndTheOldValueKept(): void
+    {
+        $this->settings(['model' => 'text-embed-1', 'dimensions' => 8, 'base_url' => 'https://api.example.test/v1', 'api_key' => 'k-old']);
+        $warnings = [];
+        set_error_handler(static function (int $no, string $msg) use (&$warnings): bool {
+            $warnings[] = $msg;
+
+            return true;
+        });
+        try {
+            [$out, $errors] = $this->plugin->settings->sanitize([
+                'model' => ['x'],
+                'dimensions' => ['5'],
+                'base_url' => ['https://evil.example.test'],
+                'api_key' => ['k-new'],
+                'post_types' => ['post', ['page']],
+            ]);
+        } finally {
+            restore_error_handler();
+        }
+        self::assertSame([], $warnings, 'no Array to string conversion');
+        self::assertSame('text-embed-1', $out['model']);
+        self::assertSame(8, $out['dimensions']);
+        self::assertSame('https://api.example.test/v1', $out['base_url']);
+        self::assertSame('k-old', $out['api_key']);
+        self::assertSame(['post'], $out['post_types']);
+        $all = implode("\n", $errors);
+        self::assertStringContainsString('The model name must be a single text value', $all);
+        self::assertStringContainsString('dimensions must be a single number', $all);
+        self::assertStringContainsString('The base URL must be a single text value', $all);
+        self::assertStringContainsString('The API key must be a single text value', $all);
+    }
 }
