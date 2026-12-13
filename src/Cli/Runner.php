@@ -18,6 +18,31 @@ final class Runner
 {
     public const COMMANDS = ['backfill', 'drain', 'status', 'rebuild', 'verify', 'related', 'search', 'retry', 'resume', 'prune', 'kill'];
 
+    /**
+     * Each command's options and the most positional arguments it takes
+     * (null: any number). Anything else is refused before the command runs,
+     * so a typo such as --dryrun never reaches the send prompt.
+     *
+     * @var array<string, array{options: list<string>, positional: ?int, usage: string}>
+     */
+    public const SPEC = [
+        'backfill' => [
+            'options' => ['cap', 'post-type', 'order', 'since', 'batch', 'dry-run', 'resume', 'yes'],
+            'positional' => 0,
+            'usage' => 'backfill --cap=<n> [--post-type=<a,b>] [--order=newest|oldest] [--since=<YYYY-MM-DD>] [--batch=<n>] [--dry-run] [--resume] [--yes]',
+        ],
+        'drain' => ['options' => [], 'positional' => 0, 'usage' => 'drain'],
+        'status' => ['options' => ['format'], 'positional' => 0, 'usage' => 'status [--format=table|json]'],
+        'rebuild' => ['options' => [], 'positional' => 0, 'usage' => 'rebuild'],
+        'verify' => ['options' => [], 'positional' => 0, 'usage' => 'verify'],
+        'related' => ['options' => ['count'], 'positional' => 1, 'usage' => 'related <post_id> [--count=<n>]'],
+        'search' => ['options' => ['count'], 'positional' => null, 'usage' => 'search <text>... [--count=<n>]'],
+        'retry' => ['options' => ['errors'], 'positional' => 0, 'usage' => 'retry --errors'],
+        'resume' => ['options' => [], 'positional' => 0, 'usage' => 'resume'],
+        'prune' => ['options' => ['model', 'yes'], 'positional' => 0, 'usage' => 'prune --model=<key> [--yes]'],
+        'kill' => ['options' => [], 'positional' => 1, 'usage' => 'kill on|off'],
+    ];
+
     /** @var callable(string): void */
     private $out;
 
@@ -42,6 +67,20 @@ final class Runner
     {
         if (!in_array($command, self::COMMANDS, true)) {
             $this->say('Usage: wp post-embeddings <' . implode('|', self::COMMANDS) . '>');
+
+            return 1;
+        }
+        $spec = self::SPEC[$command];
+        $unknown = array_values(array_diff(array_map('strval', array_keys($assoc)), $spec['options']));
+        if ($unknown !== []) {
+            $this->say('Error: unknown option ' . implode(', ', array_map(static fn (string $o): string => '--' . $o, $unknown)) . ' for ' . $command . '. Nothing was done.');
+            $this->say('Usage: wp post-embeddings ' . $spec['usage']);
+
+            return 1;
+        }
+        if ($spec['positional'] !== null && count($args) > $spec['positional']) {
+            $this->say('Error: too many arguments for ' . $command . '. Nothing was done.');
+            $this->say('Usage: wp post-embeddings ' . $spec['usage']);
 
             return 1;
         }
@@ -161,8 +200,14 @@ final class Runner
      */
     private function status(array $args, array $assoc): int
     {
+        $format = $assoc['format'] ?? 'table';
+        if (!in_array($format, ['table', 'json'], true)) {
+            $this->say('Error: --format must be table or json.');
+
+            return 1;
+        }
         $s = $this->plugin->status->collect();
-        if (($assoc['format'] ?? '') === 'json') {
+        if ($format === 'json') {
             $this->say((string) wp_json_encode($s));
 
             return 0;
@@ -294,6 +339,11 @@ final class Runner
 
             return 1;
         }
+        if (get_post($id) === null) {
+            $this->say(sprintf('Error: there is no post with ID %d.', $id));
+
+            return 1;
+        }
         $count = isset($assoc['count']) && is_numeric($assoc['count']) ? (int) $assoc['count'] : 4;
         $results = $this->plugin->related->find($id, ['count' => $count]);
         if ($results === []) {
@@ -379,6 +429,11 @@ final class Runner
         }
         if ($model === $this->plugin->providers->modelKey()) {
             $this->say('Error: refusing to prune the current model key.');
+
+            return 1;
+        }
+        if (!array_key_exists($model, $this->plugin->store->counts())) {
+            $this->say(sprintf('Error: there are no index rows under the model key %s. `wp post-embeddings status` lists the keys.', $model));
 
             return 1;
         }

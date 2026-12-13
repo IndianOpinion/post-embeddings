@@ -155,13 +155,13 @@ REST, under `post-embeddings/v1`: `GET /related/<id>?count=` (public, published 
 
 ```
 wp post-embeddings backfill --cap=<n> [--post-type=<a,b>] [--order=newest|oldest] [--since=<YYYY-MM-DD>] [--batch=<n>] [--dry-run] [--resume] [--yes]
-wp post-embeddings drain | status [--format=json] | rebuild | verify
+wp post-embeddings drain | status [--format=table|json] | rebuild | verify
 wp post-embeddings related <post_id> [--count=<n>]
 wp post-embeddings search "<text>"        # counts against the query cap
 wp post-embeddings retry --errors | resume | prune --model=<key> [--yes] | kill on|off
 ```
 
-`backfill` refuses to run without `--cap` and refuses a cap above `backfill_cap_ceiling`. It stops with exit code 0 and a message when a cap or the kill switch stops it; `--resume` carries on from the stored cursor. Ctrl-C between batches loses nothing. A backfill holds the drain lock while it runs, so it refuses to start (exit 1, nothing sent) while a drain is running; try again a minute later. Every command exits non-zero on failure.
+`backfill` refuses to run without `--cap` and refuses a cap above `backfill_cap_ceiling`. It stops with exit code 0 and a message when a cap or the kill switch stops it; `--resume` carries on from the stored cursor. Ctrl-C between batches loses nothing. A backfill holds the drain lock while it runs, so it refuses to start (exit 1, nothing sent) while a drain is running; try again a minute later. Every command exits non-zero on failure. An option or argument a command does not take (for example `--dryrun` for `--dry-run`) is refused with exit code 1 before anything runs, `related` on a post ID that does not exist exits 1, and so does `prune` of a model key with no rows. `wp help post-embeddings` lists the subcommands.
 
 ## Keeping the sidecar private
 
