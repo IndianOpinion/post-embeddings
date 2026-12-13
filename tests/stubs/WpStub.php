@@ -22,7 +22,7 @@ final class WpStub
     /** @var array<int, WP_Post> */
     public static array $posts = [];
     public static int $nextId = 1;
-    /** @var list<array{hook: string, time: int, recurrence: ?string}> */
+    /** @var list<array{hook: string, time: int, recurrence: ?string, blog: int}> Events are per site, like core's cron option. */
     public static array $events = [];
     /** @var callable|null */
     public static $http = null;
